@@ -38,6 +38,10 @@
   .bism{font-family:"Amiri",serif;color:var(--gold);font-size:27.5px;line-height:1.6;direction:rtl;}
   h1{font-family:"Cormorant",serif;font-weight:600;font-size:34px;margin:2px 0 2px;letter-spacing:.3px;}
   .sub{color:var(--cream-dim);font-size:14.5px;}
+  .langs{display:flex;justify-content:center;gap:6px;margin:10px 0 2px;}
+  .langs button{border:1px solid var(--line);background:transparent;color:var(--cream-dim);border-radius:999px;
+                padding:5px 11px;font:500 12px "Manrope";cursor:pointer;}
+  .langs button.on{border-color:var(--gold);color:var(--gold-2);background:rgba(210,173,79,.1);}
 
   /* ── Медальон ── */
   .medal{position:relative;width:170px;height:170px;margin:22px auto 6px;}
@@ -192,8 +196,9 @@
 <div class="wrap">
   <header>
     <div class="bism">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
-    <h1>Чтение Корана</h1>
-    <div class="sub">30 пар · одна пара в день</div>
+    <h1 data-t="title">Чтение Корана</h1>
+    <div class="sub" data-t="sub">30 пар · одна пара в день</div>
+    <div class="langs" id="langs"></div>
 
     <div class="medal">
       <svg viewBox="0 0 100 100" aria-hidden="true">
@@ -221,20 +226,20 @@
 
   <div class="khatm-banner" id="banner">
     <div class="ar">تَقَبَّلَ اللَّهُ</div>
-    <p id="bannerText">МашаАллах — хатм завершён. Да примет Аллах ваше чтение.</p>
+    <p id="bannerText" data-t="banner">МашаАллах — хатм завершён. Да примет Аллах ваше чтение.</p>
     <button class="reset primary" id="newCycle">Перейти к следующему хатму</button>
   </div>
 
   <div class="grid" id="grid"></div>
-  <div class="hint">Нажми — отметить сегодня · удерживай — выбрать дату</div>
+  <div class="hint" data-t="hint">Нажми — отметить сегодня · удерживай — выбрать дату</div>
 
   <footer>
-    <button class="hist-btn" id="histBtn">📅 История чтения</button>
-    <div class="stat">Завершённых хатмов: <span id="khatmCount">0</span></div>
-    <button class="reset" id="resetBtn">Сбросить отметки</button>
+    <button class="hist-btn" id="histBtn" data-t="history">📅 История чтения</button>
+    <div class="stat"><span class="lbl" data-t="doneKhatms" style="all:unset">Завершённых хатмов:</span> <span id="khatmCount">0</span></div>
+    <button class="reset" id="resetBtn" data-t="resetMarks">Сбросить отметки</button>
     <div class="backup">
-      <button id="exportBtn">↓ Сохранить копию</button>
-      <button id="importBtn">↑ Восстановить</button>
+      <button id="exportBtn" data-t="saveCopy">↓ Сохранить копию</button>
+      <button id="importBtn" data-t="restore">↑ Восстановить</button>
     </div>
     <input type="file" id="importFile" accept="application/json,.json" hidden>
     <div id="cloudBox"></div>
@@ -247,7 +252,7 @@
     <h3 id="dlgTitle"></h3>
     <p id="dlgText"></p>
     <div class="row">
-      <button class="btn-cancel" id="dlgCancel">Отмена</button>
+      <button class="btn-cancel" id="dlgCancel" data-t="cancel">Отмена</button>
       <button class="btn-confirm" id="dlgConfirm">Ок</button>
     </div>
   </div>
@@ -260,10 +265,10 @@
     <p id="dateText">Когда прочитана эта пара?</p>
     <input type="date" id="dateInput">
     <div class="row">
-      <button class="btn-cancel" id="dateCancel">Отмена</button>
-      <button class="btn-confirm" id="dateSave">Сохранить</button>
+      <button class="btn-cancel" id="dateCancel" data-t="cancel">Отмена</button>
+      <button class="btn-confirm" id="dateSave" data-t="save">Сохранить</button>
     </div>
-    <button class="btn-link" id="dateUnmark">Снять отметку</button>
+    <button class="btn-link" id="dateUnmark" data-t="unmark">Снять отметку</button>
   </div>
 </div>
 
@@ -271,7 +276,7 @@
 <!-- История чтения -->
 <div class="sheet" id="hist">
   <div class="sheet-head">
-    <div class="sheet-top"><h2>История чтения</h2><button class="x" id="histClose" aria-label="Закрыть">×</button></div>
+    <div class="sheet-top"><h2 data-t="historyTitle">История чтения</h2><button class="x" id="histClose" aria-label="Закрыть">×</button></div>
     <div class="filters">
       <select id="hMonth" aria-label="Месяц"></select>
       <select id="hYear" aria-label="Год"></select>
@@ -338,7 +343,7 @@ function today(){
 function parse(s){ const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); }
 function fmt(s,withYear){
   const d=parse(s); const y=d.getFullYear();
-  return d.getDate()+' '+MONTHS[d.getMonth()]+((withYear||y!==new Date().getFullYear())?' '+y:'');
+  return d.getDate()+' '+L().months[d.getMonth()]+((withYear||y!==new Date().getFullYear())?' '+y:'');
 }
 function daysBetween(a,b){ return Math.round((parse(b)-parse(a))/864e5); }
 function plural(n,f){ const a=n%10,b=n%100;
@@ -390,15 +395,15 @@ function buildGrid(){
     const card=document.createElement('div');
     card.className='card'; card.dataset.i=i;
     card.setAttribute('role','button'); card.tabIndex=0;
-    card.setAttribute('aria-label','Пара '+p.n+', '+p.name);
+    card.setAttribute('aria-label',L().para+' '+p.n+', '+p.name);
     card.innerHTML=`
-      <span class="label">пара</span>
+      <span class="label">${L().para}</span>
       <svg class="check" width="18" height="18" viewBox="0 0 24 24" fill="none">
         <path d="M5 13l4 4L19 7" stroke="#0a2620" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
       <div class="top"><div class="num">${p.n}</div><div class="dt"></div></div>
       <div class="jname">${p.name}</div>
-      <div class="ssura"><b class="pg">стр. ${p.n===1?1:20*(p.n-1)+2}</b> · ${p.start}</div>
+      <div class="ssura"><b class="pg">${L().page} ${p.n===1?1:20*(p.n-1)+2}</b> · ${p.start}</div>
       <span class="corner"></span>`;
     const start=e=>{
       longFired=false; card.classList.add('press');
@@ -441,7 +446,7 @@ function render(){
   });
   const done=doneIn(c), remain=30-done;
   $('done').textContent=done;
-  $('remain').textContent=remain===0?'все пары прочитаны':'осталось '+remain+' '+plural(remain,['пара','пары','пар']);
+  $('remain').textContent=remain===0?L().allRead:L().remain(remain);
   $('prog').style.strokeDashoffset=CIRC-(done/30)*CIRC;
 
   const r=khatmRange(active), w=$('when');
@@ -449,21 +454,21 @@ function render(){
     w.innerHTML='';
   }else if(done===30){
     const days=daysBetween(r.first,r.last)+1;
-    w.innerHTML='начат <b>'+fmt(r.first)+'</b> · завершён <b>'+fmt(r.last)+'</b> · '+days+' '+plural(days,['день','дня','дней']);
+    w.innerHTML=L().started+' <b>'+fmt(r.first)+'</b> · '+L().finished+' <b>'+fmt(r.last)+'</b> · '+L().days(days);
   }else{
     const day=daysBetween(r.first,today())+1;
-    w.innerHTML='начат <b>'+fmt(r.first)+'</b> · '+day+'-й день';
+    w.innerHTML=L().started+' <b>'+fmt(r.first)+'</b> · '+L().dayN(day);
   }
 
   $('banner').classList.toggle('show',done===30);
-  $('newCycle').textContent=active<cycles.length-1?'Перейти к следующему хатму':'Начать новый хатм';
+  $('newCycle').textContent=active<cycles.length-1?L().nextKhatm:L().newKhatm;
 
   const tabs=$('tabs'), plus=$('plusBtn'), minus=$('minusBtn'); tabs.innerHTML='';
   cycles.forEach((cy,k)=>{
     const b=document.createElement('button');
     const n=doneIn(cy);
     b.className='tab'+(k===active?' on':'')+(n===30?' full':'');
-    b.innerHTML='Хатм '+(k+1)+' <span class="tk">'+(n===30?'✓':n+'/30')+'</span>';
+    b.innerHTML=L().khatm+' '+(k+1)+' <span class="tk">'+(n===30?'✓':n+'/30')+'</span>';
     b.addEventListener('click',()=>{ active=k; save(); render(); });
     tabs.appendChild(b);
   });
@@ -498,19 +503,19 @@ let dlgMode='';
 function openDlg(mode,n){
   dlgMode=mode; const b=$('dlgConfirm'); $('dlgCancel').style.display='';
   if(mode==='reset'){
-    $('dlgTitle').textContent='Сбросить отметки?';
-    $('dlgText').textContent='Со всех пар Хатма '+(active+1)+' снимутся отметки и даты. Другие хатмы не изменятся.';
-    b.textContent='Сбросить'; b.classList.remove('red');
+    $('dlgTitle').textContent=L().resetQ;
+    $('dlgText').textContent=L().resetText(active+1);
+    b.textContent=L().resetBtn; b.classList.remove('red');
   }else if(mode==='delete'){
-    $('dlgTitle').textContent='Удалить Хатм '+cycles.length+'?';
-    $('dlgText').textContent='В нём отмечено '+n+' '+plural(n,['пара','пары','пар'])+'. Действие нельзя отменить.';
-    b.textContent='Удалить'; b.classList.add('red');
+    $('dlgTitle').textContent=L().delQ(cycles.length);
+    $('dlgText').textContent=L().delText(n);
+    b.textContent=L().delBtn; b.classList.add('red');
   }
   $('overlay').classList.add('show');
 }
 function info(title,text){
   dlgMode='info'; $('dlgTitle').textContent=title; $('dlgText').textContent=text;
-  $('dlgConfirm').textContent='Ок'; $('dlgConfirm').classList.remove('red');
+  $('dlgConfirm').textContent=L().ok; $('dlgConfirm').classList.remove('red');
   $('dlgCancel').style.display='none'; $('overlay').classList.add('show');
 }
 const closeDlg=()=>$('overlay').classList.remove('show');
@@ -529,8 +534,8 @@ $('dlgConfirm').addEventListener('click',()=>{
 let dateIdx=-1;
 function openDate(i){
   dateIdx=i; const p=PARAS[i], on=cycles[active][i];
-  $('dateTitle').textContent='Пара '+p.n+' · '+p.name;
-  $('dateText').textContent='Хатм '+(active+1)+'. Когда прочитана эта пара?';
+  $('dateTitle').textContent=L().para[0].toUpperCase()+L().para.slice(1)+' '+p.n+' · '+p.name;
+  $('dateText').textContent=L().dateQ(active+1);
   $('dateInput').value=dates[active][i]||today();
   $('dateInput').max=today();
   $('dateUnmark').style.display=on?'':'none';
@@ -567,7 +572,7 @@ function fillFilters(){
   const ySel=$('hYear'), mSel=$('hMonth');
   const keepY=ySel.value, keepM=mSel.value;
   ySel.innerHTML=yrs.map(y=>`<option value="${y}">${y}</option>`).join('');
-  mSel.innerHTML=MONTHS_FULL.map((m,i)=>`<option value="${i}">${m}</option>`).join('');
+  mSel.innerHTML=L().monthsFull.map((m,i)=>`<option value="${i}">${m}</option>`).join('');
   ySel.value=keepY&&yrs.includes(+keepY)?keepY:now.getFullYear();
   mSel.value=keepM!==''?keepM:now.getMonth();
 }
@@ -583,16 +588,16 @@ function renderHist(){
     if(key>t) continue;
     const list=(byDay[key]||[]).sort((a,b)=>a.khatm-b.khatm||a.para-b.para);
     total+=list.length; if(list.length) active++;
-    const wd=WD[new Date(y,m,d).getDay()];
+    const wd=L().wd[new Date(y,m,d).getDay()];
     html+=`<div class="day${list.length?'':' empty'}${key===t?' today':''}">
       <div class="d"><div class="n">${d}</div><div class="w">${wd}</div></div>
-      <div class="items">${list.length?list.map(r=>`<div class="it"><b>Джуз ${r.para+1}</b><span class="ar" dir="rtl" lang="ar">${AR[r.para]}</span></div>`).join(''):'—'}</div>
+      <div class="items">${list.length?list.map(r=>`<div class="it"><b>${L().juz} ${r.para+1}</b><span class="ar" dir="rtl" lang="ar">${AR[r.para]}</span></div>`).join(''):'—'}</div>
     </div>`;
   }
-  $('hList').innerHTML=html||'<div class="hsum" style="text-align:center;padding:30px 0">Этот месяц ещё не наступил</div>';
+  $('hList').innerHTML=html||'<div class="hsum" style="text-align:center;padding:30px 0">'+L().histFuture+'</div>';
   $('hSum').innerHTML=total
-    ? 'За '+MONTHS_FULL[m].toLowerCase()+' прочитано <b>'+total+' '+plural(total,['пара','пары','пар'])+'</b> · дней с чтением: <b>'+active+'</b>'
-    : 'В этом месяце нет отметок с датой';
+    ? L().histSum(L().monthsFull[m],total,active)
+    : L().histNone;
   $('hList').scrollTop=0;
 }
 $('histBtn').addEventListener('click',()=>{ fillFilters(); renderHist(); $('hist').classList.add('show'); document.body.style.overflow='hidden'; });
@@ -621,10 +626,9 @@ $('importFile').addEventListener('change',e=>{
       cycles=d.cycles; dates=Array.isArray(d.dates)?d.dates:[]; active=d.active;
       normalize(); save(); render();
       const withD=dates.flat().filter(Boolean).length;
-      info('Готово','Копия восстановлена: хатмов — '+cycles.length+', завершённых — '+
-        cycles.filter(c=>doneIn(c)===30).length+(withD?', отметок с датой — '+withD:'')+'.');
+      info(L().done,L().imported(cycles.length,cycles.filter(c=>doneIn(c)===30).length,withD));
     }catch(_){
-      info('Не получилось','Файл не похож на копию этого приложения. Выбери файл quran-backup-….json.');
+      info(L().fail,L().badFile);
     }
     e.target.value='';
   };
@@ -656,44 +660,44 @@ async function cloudSave(force){
     if(j.ok){ cloud.last=j.updated; cloud.dirty=false; cloudStore(); renderCloud(); }
   }catch(_){ /* нет сети — сохраним при следующем открытии */ }
 }
-function whenStr(iso){ return new Date(iso).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); }
+function whenStr(iso){ const d=new Date(iso); return d.getDate()+' '+L().months[d.getMonth()]+', '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
 function renderCloud(){
   const box=$('cloudBox'); if(!box) return;
   if(!onSite()){ box.innerHTML=''; return; }
   const c=cloud, when=c&&c.last?whenStr(c.last):null, dis=cloudBusy?'disabled':'';
   const restore=cloudRestoreOpen?`<div class="cl-restore">
       <input id="cloudCodeInp" placeholder="KHTM-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false">
-      <div class="cl-btns" style="margin:0;flex:0 0 120px"><button class="gold" data-cl="restore" ${dis}>Восстановить</button></div>
+      <div class="cl-btns" style="margin:0;flex:0 0 120px"><button class="gold" data-cl="restore" ${dis}>${L().clRestore}</button></div>
     </div>${cloudMsg?`<div class="cl-msg">${cloudMsg}</div>`:''}`:'';
   if(!c||!c.on){
     box.innerHTML=`<div class="cloud">
-      <div class="cl-title">☁️ Облачная копия</div>
-      <div class="cl-sub">Трекер сам сохранит отметки на сервер. На новом телефоне вернёте их по коду — без регистрации и паролей.</div>
-      <div class="cl-btns"><button class="gold" data-cl="on" ${dis}>Включить</button><button data-cl="toggleRestore">У меня есть код</button></div>
+      <div class="cl-title">${L().clTitle}</div>
+      <div class="cl-sub">${L().clSub}</div>
+      <div class="cl-btns"><button class="gold" data-cl="on" ${dis}>${L().clOn}</button><button data-cl="toggleRestore">${L().clHave}</button></div>
       ${restore}</div>`;
     return;
   }
   if(c.ack&&!cloudPanel&&!cloudShowCode&&!cloudRestoreOpen){
-    box.innerHTML=`<button class="cl-mini" data-cl="open">☁️ ${when?'Облако: сохранено '+when:'Облачная копия включена'} ›</button>`;
+    box.innerHTML=`<button class="cl-mini" data-cl="open">${when?L().clMini(when):L().clMiniOn}</button>`;
     return;
   }
   box.innerHTML=`<div class="cloud">
-    <div class="cl-title">☁️ Облачная копия включена</div>
-    <div class="cl-sub">${when?'Сохранено '+when:(cloudBusy?'Сохраняю…':'Ещё не сохранялось — нужен интернет')}</div>
+    <div class="cl-title">${L().clIsOn}</div>
+    <div class="cl-sub">${when?L().clSaved(when):(cloudBusy?L().clSaving:L().clNever)}</div>
     ${cloudShowCode?`<div class="cl-code">${c.code}</div>
-      <div class="cl-warn">Сохраните код в Заметки или сделайте скриншот. Без него копию не вернуть, а с ним любой сможет открыть ваши отметки.</div>`:''}
+      <div class="cl-warn">${L().clWarn}</div>`:''}
     <div class="cl-btns">${cloudShowCode
-      ?`<button class="gold" data-cl="copy">Скопировать код</button><button data-cl="done">✓ Код сохранил</button>`
-      :`<button data-cl="showCode">Показать код</button><button data-cl="now" ${dis}>Сохранить сейчас</button>`}</div>
-    <div class="cl-btns" style="margin-top:8px"><button data-cl="toggleRestore">Восстановить по коду</button><button data-cl="off">Выключить</button></div>
+      ?`<button class="gold" data-cl="copy">${L().clCopy}</button><button data-cl="done">${L().clAck}</button>`
+      :`<button data-cl="showCode">${L().clShow}</button><button data-cl="now" ${dis}>${L().clNow}</button>`}</div>
+    <div class="cl-btns" style="margin-top:8px"><button data-cl="toggleRestore">${L().clByCode}</button><button data-cl="off">${L().clOff}</button></div>
     ${restore}
-    ${c.ack?`<button class="cl-mini" data-cl="done">Свернуть</button>`:''}</div>`;
+    ${c.ack?`<button class="cl-mini" data-cl="done">${L().clFold}</button>`:''}</div>`;
 }
 async function cloudRestore(){
   const el=$('cloudCodeInp');
   let code=(el&&el.value||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
   if(code.startsWith('KHTM')) code=code.slice(4);
-  if(code.length!==12){ cloudMsg='Код — 12 символов после KHTM, например KHTM-7F3K-92QD-XM4P'; renderCloud(); return; }
+  if(code.length!==12){ cloudMsg=L().clLen; renderCloud(); return; }
   code='KHTM-'+code.slice(0,4)+'-'+code.slice(4,8)+'-'+code.slice(8,12);
   cloudBusy=true; cloudMsg=''; renderCloud();
   try{
@@ -703,11 +707,11 @@ async function cloudRestore(){
     const d=j.data, n=(d.cycles||[]).reduce((t,c)=>t+c.filter(Boolean).length,0);
     cloudPending={code,updated:j.updated,data:d};
     dlgMode='cloud'; $('dlgCancel').style.display='';
-    $('dlgTitle').textContent='Нашлась копия';
-    $('dlgText').textContent='Копия от '+whenStr(j.updated)+': хатмов — '+d.cycles.length+', отмеченных пар — '+n+'. Заменить отметки на этом телефоне?';
-    $('dlgConfirm').textContent='Заменить'; $('dlgConfirm').classList.remove('red');
+    $('dlgTitle').textContent=L().clFound;
+    $('dlgText').textContent=L().clFoundText(whenStr(j.updated),d.cycles.length,n);
+    $('dlgConfirm').textContent=L().clReplace; $('dlgConfirm').classList.remove('red');
     $('overlay').classList.add('show');
-  }catch(e){ cloudMsg=e.message==='nf'?'Копия с таким кодом не найдена — проверьте код.':'Нет связи с сервером, попробуйте позже.'; }
+  }catch(e){ cloudMsg=e.message==='nf'?L().clNF:L().clNet; }
   cloudBusy=false; renderCloud();
 }
 function cloudApply(){
@@ -717,7 +721,7 @@ function cloudApply(){
   cloud={on:true,code:p.code,last:p.updated,dirty:false,ack:true}; cloudStore();
   save(); cloud.dirty=false; cloudStore();
   cloudRestoreOpen=false; cloudMsg=''; render(); renderCloud();
-  info('Готово','Отметки восстановлены из облака. Копия дальше будет сохраняться сама.');
+  info(L().done,L().clRestored);
 }
 $('cloudBox').addEventListener('click',async e=>{
   const b=e.target.closest('[data-cl]'); if(!b) return;
@@ -726,17 +730,162 @@ $('cloudBox').addEventListener('click',async e=>{
     cloudShowCode=true; cloudBusy=true; renderCloud(); await cloudSave(true); cloudBusy=false; renderCloud(); }
   else if(a==='off'){ cloud.on=false; cloudStore(); cloudPanel=false; renderCloud(); }
   else if(a==='now'){ cloudBusy=true; renderCloud(); await cloudSave(true); cloudBusy=false; renderCloud();
-    if(!(cloud&&cloud.last)) info('Не получилось','Проверьте интернет и попробуйте ещё раз.'); }
+    if(!(cloud&&cloud.last)) info(L().fail,L().clCheckNet); }
   else if(a==='showCode'){ cloudShowCode=!cloudShowCode; renderCloud(); }
   else if(a==='open'){ cloudPanel=true; renderCloud(); }
   else if(a==='done'){ cloudShowCode=false; cloudPanel=false; cloudRestoreOpen=false; if(cloud){ cloud.ack=true; cloudStore(); } renderCloud(); }
-  else if(a==='copy'){ try{ await navigator.clipboard.writeText(cloud.code); b.textContent='Скопировано ✓'; }catch(_){ b.textContent='Выделите код вручную'; } }
+  else if(a==='copy'){ try{ await navigator.clipboard.writeText(cloud.code); b.textContent=L().clCopied; }catch(_){ b.textContent=L().clManual; } }
   else if(a==='toggleRestore'){ cloudRestoreOpen=!cloudRestoreOpen; cloudMsg=''; renderCloud(); if(cloudRestoreOpen) setTimeout(()=>$('cloudCodeInp')&&$('cloudCodeInp').focus(),50); }
   else if(a==='restore'){ cloudRestore(); }
 });
 document.addEventListener('visibilitychange',()=>cloudSave(false));
 window.addEventListener('pagehide',()=>cloudSave(false));
 
+/* ── Языки ── */
+const I18N={
+ ru:{name:'Рус',
+  title:'Чтение Корана', sub:'30 пар · одна пара в день',
+  remain:n=>'осталось '+n+' '+plural(n,['пара','пары','пар']), allRead:'все пары прочитаны',
+  started:'начат', finished:'завершён', dayN:n=>n+'-й день', days:n=>n+' '+plural(n,['день','дня','дней']),
+  banner:'МашаАллах — хатм завершён. Да примет Аллах ваше чтение.',
+  nextKhatm:'Перейти к следующему хатму', newKhatm:'Начать новый хатм', khatm:'Хатм', para:'пара', page:'стр.',
+  hint:'Нажми — отметить сегодня · удерживай — выбрать дату',
+  history:'📅 История чтения', historyTitle:'История чтения', doneKhatms:'Завершённых хатмов:',
+  resetMarks:'Сбросить отметки', saveCopy:'↓ Сохранить копию', restore:'↑ Восстановить',
+  cancel:'Отмена', ok:'Ок', save:'Сохранить', unmark:'Снять отметку',
+  resetQ:'Сбросить отметки?', resetText:k=>'Со всех пар Хатма '+k+' снимутся отметки и даты. Другие хатмы не изменятся.', resetBtn:'Сбросить',
+  delQ:k=>'Удалить Хатм '+k+'?', delText:n=>'В нём отмечено '+n+' '+plural(n,['пара','пары','пар'])+'. Действие нельзя отменить.', delBtn:'Удалить',
+  dateQ:k=>'Хатм '+k+'. Когда прочитана эта пара?',
+  months:['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'],
+  monthsFull:['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'],
+  wd:['вс','пн','вт','ср','чт','пт','сб'], juz:'Джуз',
+  histSum:(m,n,d)=>'За '+m.toLowerCase()+' прочитано <b>'+n+' '+plural(n,['пара','пары','пар'])+'</b> · дней с чтением: <b>'+d+'</b>',
+  histNone:'В этом месяце нет отметок с датой', histFuture:'Этот месяц ещё не наступил',
+  done:'Готово', fail:'Не получилось',
+  imported:(k,f,d)=>'Копия восстановлена: хатмов — '+k+', завершённых — '+f+(d?', отметок с датой — '+d:'')+'.',
+  badFile:'Файл не похож на копию этого приложения. Выберите файл quran-backup-….json.',
+  clTitle:'☁️ Облачная копия', clSub:'Трекер сам сохранит отметки на сервер. На новом телефоне вернёте их по коду — без регистрации и паролей.',
+  clOn:'Включить', clHave:'У меня есть код', clIsOn:'☁️ Облачная копия включена', clSaved:w=>'Сохранено '+w, clSaving:'Сохраняю…',
+  clNever:'Ещё не сохранялось — нужен интернет', clWarn:'Сохраните код в Заметки или сделайте скриншот. Без него копию не вернуть, а с ним любой сможет открыть ваши отметки.',
+  clCopy:'Скопировать код', clAck:'✓ Код сохранил', clShow:'Показать код', clNow:'Сохранить сейчас', clByCode:'Восстановить по коду',
+  clOff:'Выключить', clFold:'Свернуть', clMini:w=>'☁️ Облако: сохранено '+w+' ›', clMiniOn:'☁️ Облачная копия включена ›', clRestore:'Восстановить',
+  clLen:'Код — 12 символов после KHTM, например KHTM-7F3K-92QD-XM4P', clNF:'Копия с таким кодом не найдена — проверьте код.',
+  clNet:'Нет связи с сервером, попробуйте позже.', clFound:'Нашлась копия',
+  clFoundText:(w,k,n)=>'Копия от '+w+': хатмов — '+k+', отмеченных пар — '+n+'. Заменить отметки на этом телефоне?',
+  clReplace:'Заменить', clRestored:'Отметки восстановлены из облака. Копия дальше будет сохраняться сама.',
+  clCheckNet:'Проверьте интернет и попробуйте ещё раз.', clCopied:'Скопировано ✓', clManual:'Выделите код вручную'},
+ kk:{name:'Қаз',
+  title:'Құран оқу', sub:'30 пара · күніне бір пара',
+  remain:n=>n+' пара қалды', allRead:'барлық пара оқылды',
+  started:'басталды', finished:'аяқталды', dayN:n=>n+'-күн', days:n=>n+' күн',
+  banner:'МашаАллаһ — хатым аяқталды. Алла оқығаныңызды қабыл етсін.',
+  nextKhatm:'Келесі хатымға өту', newKhatm:'Жаңа хатым бастау', khatm:'Хатым', para:'пара', page:'бет',
+  hint:'Басыңыз — бүгінге белгілеу · басып тұрыңыз — күнді таңдау',
+  history:'📅 Оқу тарихы', historyTitle:'Оқу тарихы', doneKhatms:'Аяқталған хатымдар:',
+  resetMarks:'Белгілерді өшіру', saveCopy:'↓ Көшірмені сақтау', restore:'↑ Қалпына келтіру',
+  cancel:'Болдырмау', ok:'Жарайды', save:'Сақтау', unmark:'Белгіні алу',
+  resetQ:'Белгілерді өшіру керек пе?', resetText:k=>'Хатым '+k+' бойынша барлық белгілер мен күндер өшіріледі. Басқа хатымдар өзгермейді.', resetBtn:'Өшіру',
+  delQ:k=>'Хатым '+k+' жойылсын ба?', delText:n=>'Онда '+n+' пара белгіленген. Бұл әрекетті қайтару мүмкін емес.', delBtn:'Жою',
+  dateQ:k=>'Хатым '+k+'. Бұл пара қашан оқылды?',
+  months:['қаң','ақп','нау','сәу','мам','мау','шіл','там','қыр','қаз','қар','жел'],
+  monthsFull:['Қаңтар','Ақпан','Наурыз','Сәуір','Мамыр','Маусым','Шілде','Тамыз','Қыркүйек','Қазан','Қараша','Желтоқсан'],
+  wd:['жс','дс','сс','ср','бс','жм','сб'], juz:'Пара',
+  histSum:(m,n,d)=>m+': <b>'+n+' пара</b> оқылды · оқыған күндер: <b>'+d+'</b>',
+  histNone:'Бұл айда күні көрсетілген белгі жоқ', histFuture:'Бұл ай әлі келген жоқ',
+  done:'Дайын', fail:'Сәтсіз аяқталды',
+  imported:(k,f,d)=>'Көшірме қалпына келтірілді: хатымдар — '+k+', аяқталғаны — '+f+(d?', күні бар белгілер — '+d:'')+'.',
+  badFile:'Файл бұл қосымшаның көшірмесіне ұқсамайды. quran-backup-….json файлын таңдаңыз.',
+  clTitle:'☁️ Бұлттағы көшірме', clSub:'Трекер белгілерді серверге өзі сақтайды. Жаңа телефонда оларды код арқылы қайтарасыз — тіркелусіз және құпиясөзсіз.',
+  clOn:'Қосу', clHave:'Менде код бар', clIsOn:'☁️ Бұлттағы көшірме қосулы', clSaved:w=>'Сақталды: '+w, clSaving:'Сақталуда…',
+  clNever:'Әлі сақталған жоқ — интернет керек', clWarn:'Кодты Жазбаларға сақтаңыз немесе скриншот жасаңыз. Онсыз көшірмені қайтару мүмкін емес, ал онымен кез келген адам белгілеріңізді көре алады.',
+  clCopy:'Кодты көшіру', clAck:'✓ Кодты сақтадым', clShow:'Кодты көрсету', clNow:'Қазір сақтау', clByCode:'Код бойынша қалпына келтіру',
+  clOff:'Өшіру', clFold:'Жию', clMini:w=>'☁️ Бұлт: сақталды '+w+' ›', clMiniOn:'☁️ Бұлттағы көшірме қосулы ›', clRestore:'Қалпына келтіру',
+  clLen:'Код — KHTM-нан кейін 12 таңба, мысалы KHTM-7F3K-92QD-XM4P', clNF:'Мұндай кодпен көшірме табылмады — кодты тексеріңіз.',
+  clNet:'Сервермен байланыс жоқ, кейінірек көріңіз.', clFound:'Көшірме табылды',
+  clFoundText:(w,k,n)=>'Көшірме '+w+': хатымдар — '+k+', белгіленген пара — '+n+'. Осы телефондағы белгілерді ауыстыру керек пе?',
+  clReplace:'Ауыстыру', clRestored:'Белгілер бұлттан қалпына келтірілді. Көшірме бұдан әрі өзі сақталады.',
+  clCheckNet:'Интернетті тексеріп, қайта көріңіз.', clCopied:'Көшірілді ✓', clManual:'Кодты қолмен белгілеңіз'},
+ inh:{name:'ГӀал',
+  title:'Къуръан дешар', sub:'30 пара · денна цхьа пара',
+  remain:n=>n+' пара йисай', allRead:'массайола параш дийшай',
+  started:'доладелар', finished:'чакхдаьлар', dayN:n=>n+'-гӀа ди', days:n=>n+' ди',
+  banner:'МашаАллах — хатм чакхдаьлар. Дала тӀаоцалда шун дешар.',
+  nextKhatm:'ТӀехьара хатмага дӀадала', newKhatm:'Керда хатм доладе', khatm:'Хатм', para:'пара', page:'оагӀ.',
+  hint:'ТӀатаӀае — тахан билгалде · саца е — ди харжа',
+  history:'📅 Дешара истори', historyTitle:'Дешара истори', doneKhatms:'Чакхбаьнна хатмаш:',
+  resetMarks:'Билгалдаккхар дӀаяккха', saveCopy:'↓ Копи Ӏалаш е', restore:'↑ Юхаоттае',
+  cancel:'Юхадаккха', ok:'Мегаш да', save:'Ӏалаш е', unmark:'Билгалдаккхар дӀаяккха',
+  resetQ:'Билгалдаккхар дӀаяккхий?', resetText:k=>'Хатм '+k+' массайола парашкара билгалдаккхар а даташ а дӀадоаккхаргда. Кхыдола хатмаш хувцалургдац.', resetBtn:'ДӀаяккха',
+  delQ:k=>'Хатм '+k+' дӀаяккхий?', delText:n=>'Цу чу '+n+' пара билгалъяьй. Из юхадаккха йиш хургьяц.', delBtn:'ДӀаяккха',
+  dateQ:k=>'Хатм '+k+'. Ер пара маца дийшай?',
+  months:['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'],
+  monthsFull:['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'],
+  wd:['кӀи','орш','шин','кха','ера','пӀа','шоа'], juz:'Пара',
+  histSum:(m,n,d)=>m+': <b>'+n+' пара</b> дийшай · дешара денош: <b>'+d+'</b>',
+  histNone:'Укх баттара даташ йола билгалдаккхар дац', histFuture:'Ер бутт хӀанз хьабаьннабац',
+  done:'Кийча да', fail:'Ца даьлар',
+  imported:(k,f,d)=>'Копи юхаоттаяьй: хатмаш — '+k+', чакхбаьннараш — '+f+(d?', даташ йола билгалдаккхар — '+d:'')+'.',
+  badFile:'Файл укх программа копех тара дац. quran-backup-….json файл харжа.',
+  clTitle:'☁️ Облака чу копи', clSub:'Трекеро ше Ӏалаш дергда билгалдаккхар серверга. Керда телефона тӀа уж кода тӀехьа юхаоттаргья — регистраци а пароль а йоацаш.',
+  clOn:'Лата е', clHave:'Сога код я', clIsOn:'☁️ Облака чу копи лат', clSaved:w=>'Ӏалаш дай: '+w, clSaving:'Ӏалаш еш…',
+  clNever:'ХӀанз Ӏалаш дайзац — интернет еза', clWarn:'Код Заметкашка Ӏалаш е е скриншот е. Из доацаш копи юхаоттае йиш яц, из долаш массанена гургья шун билгалдаккхар.',
+  clCopy:'Код копи е', clAck:'✓ Код Ӏалаш йий', clShow:'Код хьагойта', clNow:'ХӀанз Ӏалаш е', clByCode:'Кода тӀехьа юхаоттае',
+  clOff:'ДӀайоае', clFold:'Лочкъде', clMini:w=>'☁️ Облако: Ӏалаш дай '+w+' ›', clMiniOn:'☁️ Облака чу копи лат ›', clRestore:'Юхаоттае',
+  clLen:'Код — KHTM тӀехьа 12 символ, масала KHTM-7F3K-92QD-XM4P', clNF:'Иштта кода копи карае яц — код хьажа.',
+  clNet:'Сервераца зӀе яц, тӀехьагӀа хьажа.', clFound:'Копи карийнай',
+  clFoundText:(w,k,n)=>'Копи '+w+': хатмаш — '+k+', билгалъяьннай параш — '+n+'. Укх телефона тӀа йола билгалдаккхар хувцаддий?',
+  clReplace:'Хувца', clRestored:'Билгалдаккхар облакера юхаоттаяьй. Копи тӀехьагӀа ше Ӏалаш хургья.',
+  clCheckNet:'Интернет хьажа, юха хьажа.', clCopied:'Копи яьй ✓', clManual:'Код куьга харжа'},
+ ce:{name:'Нох',
+  title:'Къуръан ешар', sub:'30 пара · хӀора дийнахь цхьа пара',
+  remain:n=>n+' пара йисна', allRead:'массо а пара ешна',
+  started:'доладелла', finished:'чекхделла', dayN:n=>n+'-гӀа де', days:n=>n+' де',
+  banner:'МашаАллах — хатм чекхбаьлла. Дала тӀеэцийла шу ешнарг.',
+  nextKhatm:'Рогӏерчу хатме дехьа вала', newKhatm:'Керла хатм доладан', khatm:'Хатм', para:'пара', page:'агӀ.',
+  hint:'ТӀетаӀае — тахана билгалдан · саца — де харжа',
+  history:'📅 Ешаран истори', historyTitle:'Ешаран истори', doneKhatms:'Чекхбевлла хатмаш:',
+  resetMarks:'Билгалонаш дӀаяха', saveCopy:'↓ Копи Ӏалашъян', restore:'↑ МеттахӀотто',
+  cancel:'Юхадаккха', ok:'Мегар ду', save:'Ӏалашъян', unmark:'Билгало дӀаяккха',
+  resetQ:'Билгалонаш дӀаяхний?', resetText:k=>'Хатм '+k+' массо а парашкара билгалонаш а, терахьаш а дӀаяьхна хир ю. Кхин хатмаш хийцалур бац.', resetBtn:'ДӀаяха',
+  delQ:k=>'Хатм '+k+' дӀабаккхий?', delText:n=>'Цу чохь '+n+' пара билгалйина. ХӀара юхадерзо йиш хир яц.', delBtn:'ДӀабаккха',
+  dateQ:k=>'Хатм '+k+'. ХӀара пара маца ешна?',
+  months:['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'],
+  monthsFull:['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'],
+  wd:['кӀи','орш','шин','кха','еар','пӀе','шот'], juz:'Пара',
+  histSum:(m,n,d)=>m+': <b>'+n+' пара</b> ешна · ешаран денош: <b>'+d+'</b>',
+  histNone:'Кху баттахь терахь долу билгалонаш яц', histFuture:'ХӀара бутт хӀинца а ца беана',
+  done:'Кийча ду', fail:'Ца нисделла',
+  imported:(k,f,d)=>'Копи меттахӀоттийна: хатмаш — '+k+', чекхбевлларш — '+f+(d?', терахь долу билгалонаш — '+d:'')+'.',
+  badFile:'Файл хӀокху программин копих тера дац. quran-backup-….json файл харжа.',
+  clTitle:'☁️ Облакехь копи', clSub:'Трекеро ша Ӏалашйийр ю билгалонаш серверехь. Керлачу телефонехь уьш кодаца юхаерзор ю — регистраци а, пароль а йоцуш.',
+  clOn:'Латаян', clHave:'Сан код ю', clIsOn:'☁️ Облакехь копи латийна', clSaved:w=>'Ӏалашйина: '+w, clSaving:'Ӏалашйеш…',
+  clNever:'ХӀинца а Ӏалашйина яц — интернет оьшу', clWarn:'Код Заметкашкахь Ӏалашъе я скриншот йе. Иза доцуш копи юхаерзо йиш яц, иза долуш муьлххачунна а гур ю хьан билгалонаш.',
+  clCopy:'Код копи ян', clAck:'✓ Код Ӏалашйина', clShow:'Код гайта', clNow:'ХӀинца Ӏалашъян', clByCode:'Кодаца меттахӀотто',
+  clOff:'ДӀайайа', clFold:'ДӀахьарчо', clMini:w=>'☁️ Облако: Ӏалашйина '+w+' ›', clMiniOn:'☁️ Облакехь копи латийна ›', clRestore:'МеттахӀотто',
+  clLen:'Код — KHTM тӀаьхьа 12 символ, масала KHTM-7F3K-92QD-XM4P', clNF:'Иштта кодаца копи ца карийна — код хьажа.',
+  clNet:'Сервераца зӀе яц, тӀаьхьо хьажа.', clFound:'Копи карийна',
+  clFoundText:(w,k,n)=>'Копи '+w+': хатмаш — '+k+', билгалйина параш — '+n+'. ХӀокху телефонехь долу билгалонаш хийцарий?',
+  clReplace:'Хийца', clRestored:'Билгалонаш облакера меттахӀиттийна. Копи кхин дӀа ша Ӏалашйийр ю.',
+  clCheckNet:'Интернет хьажа, юха а хьажа.', clCopied:'Копи йина ✓', clManual:'Код куьйгаца къастаде'}
+};
+const KEY_LANG='quran-lang-v1';
+let LANG='ru';
+try{ const l=localStorage.getItem(KEY_LANG); if(I18N[l]) LANG=l; }catch(_){}
+const L=()=>I18N[LANG];
+function applyStatic(){
+  document.documentElement.lang={ru:'ru',kk:'kk',inh:'inh',ce:'ce'}[LANG];
+  document.querySelectorAll('[data-t]').forEach(el=>{ el.textContent=L()[el.dataset.t]; });
+  $('langs').innerHTML=Object.keys(I18N).map(k=>`<button data-lang="${k}" class="${k===LANG?'on':''}">${I18N[k].name}</button>`).join('');
+}
+function setLang(l){
+  if(!I18N[l]||l===LANG) return;
+  LANG=l; try{ localStorage.setItem(KEY_LANG,l); }catch(_){}
+  applyStatic(); buildGrid(); render(); renderCloud();
+  if($('hist').classList.contains('show')){ fillFilters(); renderHist(); }
+}
+$('langs').addEventListener('click',e=>{ const b=e.target.closest('[data-lang]'); if(b) setLang(b.dataset.lang); });
+
+applyStatic();
 init();
 renderCloud();
 cloudSave(false);
