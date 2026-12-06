@@ -4,7 +4,8 @@ PWA: 30 пар (джузов), несколько хатмов, даты про�
 
 ## Устройство
 - `public/` — сайт: `index.html`, `manifest.json`, иконки.
-- `netlify.toml` — Netlify публикует папку `public` без сборки.
+- `netlify/functions/backup.mjs` — `/api/backup`: облачная копия по коду `KHTM-XXXX-XXXX-XXXX` (Netlify Blobs).
+- `netlify.toml` — Netlify публикует папку `public` и функции.
 
 Данные хранятся только на телефоне (localStorage, ключи `quran-cycles-v2`, `quran-dates-v3`, `quran-active-v2`).
 Ключи менять нельзя — иначе отметки пропадут.
