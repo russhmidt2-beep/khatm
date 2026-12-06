@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Коран — пары</title>
+<meta name="theme-color" content="#0a2620">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Коран">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png?v=2">
+<link rel="icon" href="icon-192.png?v=2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant:wght@500;600;700&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#071d18; --bg-2:#0d3a30;
+    --surface:#0f2e27; --surface-2:#143a31;
+    --gold:#d2ad4f; --gold-2:#e6c76b; --gold-dim:rgba(210,173,79,.35);
+    --cream:#f1e8d2; --cream-dim:#b9b19c;
+    --line:rgba(210,173,79,.22);
+    --red:#c9614f;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-variant-numeric:lining-nums;font-feature-settings:"lnum" 1;}
+  html,body{margin:0;min-height:100%;}
+  body{
+    background:radial-gradient(120% 70% at 50% 0%, var(--bg-2) 0%, var(--bg) 70%) fixed, var(--bg);
+    color:var(--cream); font-family:"Manrope",system-ui,sans-serif;
+    -webkit-user-select:none; user-select:none;
+  }
+  .wrap{max-width:520px;margin:0 auto;
+        padding:calc(env(safe-area-inset-top) + 22px) 16px calc(env(safe-area-inset-bottom) + 28px);}
+
+  header{text-align:center;}
+  .bism{font-family:"Amiri",serif;color:var(--gold);font-size:27.5px;line-height:1.6;direction:rtl;}
+  h1{font-family:"Cormorant",serif;font-weight:600;font-size:34px;margin:2px 0 2px;letter-spacing:.3px;}
+  .sub{color:var(--cream-dim);font-size:14.5px;}
+
+  /* ── Медальон ── */
+  .medal{position:relative;width:170px;height:170px;margin:22px auto 6px;}
+  .medal svg{position:absolute;inset:0;width:100%;height:100%;}
+  .ring-bg{stroke:rgba(255,255,255,.07);}
+  #prog{stroke:url(#gg);transition:stroke-dashoffset .5s ease;}
+  .medal .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .count{font-family:"Cormorant",serif;font-weight:700;font-size:44px;line-height:1;}
+  .count #done{color:var(--gold);font-size:26px;}
+  .remain{color:var(--cream-dim);font-size:12px;margin-top:4px;}
+
+  /* ── Даты хатма ── */
+  .when{text-align:center;font-size:12.5px;color:var(--cream-dim);margin:4px 0 0;}
+  .when:empty{display:none;}
+  .when b{color:var(--gold-2);font-weight:600;}
+
+  /* ── Вкладки хатмов ── */
+  .tabs-row{display:flex;align-items:center;gap:8px;margin:24px 0 16px;}
+  .tabs{display:flex;gap:8px;overflow-x:auto;flex:1;scrollbar-width:none;padding:2px;}
+  .tabs::-webkit-scrollbar{display:none;}
+  .tab{flex:0 0 auto;border:1px solid var(--line);background:rgba(15,46,39,.7);color:var(--cream);
+       border-radius:999px;padding:8px 14px;font:500 13px "Manrope";cursor:pointer;display:flex;align-items:center;gap:6px;}
+  .tab.on{background:var(--gold);color:#0a2620;border-color:var(--gold);font-weight:600;}
+  .tab{padding:10px 15px;font-size:13.5px;}
+  .tab .tk{font-family:"Cormorant",serif;font-weight:700;font-size:14px;color:var(--gold);}
+  .tab.on .tk{color:#0a2620;}
+  .tab.full{border-color:var(--gold);}
+  .tab.full .tk{font-family:"Manrope";font-size:16px;}
+  .circ{flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:1px solid var(--gold-dim);
+        background:transparent;color:var(--gold);font:500 20px/1 "Manrope";cursor:pointer;display:flex;align-items:center;justify-content:center;}
+  .circ:active{transform:scale(.94);}
+
+  /* ── Баннер ── */
+  .khatm-banner{display:none;text-align:center;border:1px solid var(--gold);border-radius:16px;
+                padding:16px;margin:0 0 14px;background:linear-gradient(180deg,rgba(210,173,79,.12),rgba(210,173,79,.03));}
+  .khatm-banner.show{display:block;animation:rise .35s ease both;}
+  .khatm-banner .ar{font-family:"Amiri",serif;font-size:26px;color:var(--gold);}
+  .khatm-banner p{margin:6px 0 12px;font-size:14px;color:var(--cream);}
+
+  /* ── Сетка пар ── */
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+  .card{position:relative;border:1px solid var(--line);border-radius:18px;padding:11px 12px 10px;
+        background:linear-gradient(180deg,var(--surface-2),var(--surface));cursor:pointer;
+        overflow:hidden;transition:transform .12s ease, background .25s ease;}
+  .card:active{transform:scale(.97);}
+  .card .label{position:absolute;top:12px;right:13px;font-size:9.5px;letter-spacing:2px;text-transform:uppercase;color:var(--cream-dim);}
+  .card .check{position:absolute;top:11px;right:11px;opacity:0;transform:scale(.6);transition:all .2s ease;}
+  .top{display:flex;align-items:baseline;gap:8px;}
+  .num{font-family:"Cormorant",serif;font-weight:700;font-size:29px;line-height:1;}
+  .jname{font-family:"Cormorant",serif;font-weight:600;font-size:16.5px;line-height:1.15;margin-top:7px;}
+  .ssura .pg{font-weight:600;color:var(--gold-2);}
+  .card.done .ssura .pg{color:#0a2620;}
+  .ssura{font-size:11.5px;color:var(--cream-dim);margin-top:3px;}
+  .dt{font-size:12px;font-weight:600;letter-spacing:.2px;display:none;opacity:.75;}
+  .card .corner{position:absolute;right:-12px;bottom:-12px;width:44px;height:44px;border:1px solid var(--line);border-radius:9px;transform:rotate(45deg);}
+  .card.done{background:linear-gradient(160deg,var(--gold-2),var(--gold) 60%,#b8923a);border-color:var(--gold);color:#0a2620;}
+  .card.done .label{opacity:0;}
+  .card.done .check{opacity:1;transform:scale(1);}
+  .card.done .ssura{color:rgba(10,38,32,.7);}
+  .card.done .corner{border-color:rgba(10,38,32,.25);}
+  .card.done .dt{display:block;color:#0a2620;}
+  .card.done .dt.none{opacity:.45;font-weight:500;}
+  .card.press{transform:scale(.95);}
+
+  .hint{text-align:center;color:var(--cream-dim);font-size:11.5px;margin:12px 0 0;opacity:.8;}
+
+  footer{text-align:center;margin-top:22px;}
+  .stat{color:var(--cream-dim);font-size:15px;margin-bottom:14px;}
+  .stat span{color:var(--gold);font-family:"Cormorant",serif;font-weight:700;font-size:19px;}
+  .reset{border:1px solid var(--line);background:transparent;color:var(--cream);border-radius:12px;
+         padding:11px 18px;font:500 14px "Manrope";cursor:pointer;}
+  .reset.primary{background:var(--gold);color:#0a2620;border-color:var(--gold);font-weight:600;}
+  .backup{display:flex;gap:10px;margin-top:14px;}
+  .backup button{flex:1;border:1px dashed var(--gold-dim);background:transparent;color:var(--gold);
+                 border-radius:12px;padding:11px;font:500 13px "Manrope";cursor:pointer;}
+
+
+  /* ── Облачная копия ── */
+  .cloud{margin-top:14px;border:1px solid var(--line);border-radius:14px;padding:14px;text-align:left;background:rgba(15,46,39,.55);}
+  .cloud .cl-title{font:600 15px "Manrope";color:var(--cream);}
+  .cloud .cl-sub{font-size:12.5px;color:var(--cream-dim);margin-top:4px;line-height:1.45;}
+  .cloud .cl-btns{display:flex;gap:10px;margin-top:12px;}
+  .cloud .cl-btns button{flex:1;border:1px solid var(--gold-dim);background:transparent;color:var(--gold-2);border-radius:12px;
+                         padding:11px 8px;font:500 13px "Manrope";cursor:pointer;}
+  .cloud .cl-btns button.gold{background:var(--gold);border-color:var(--gold);color:#0a2620;font-weight:600;}
+  .cloud .cl-btns button:disabled{opacity:.5;}
+  .cloud .cl-code{font:700 19px ui-monospace,Menlo,monospace;letter-spacing:.05em;color:var(--gold-2);text-align:center;
+                  border:1px dashed var(--gold-dim);border-radius:12px;padding:13px 6px;margin-top:12px;background:#0a2620;
+                  -webkit-user-select:all;user-select:all;}
+  .cloud .cl-warn{font-size:12px;color:var(--cream-dim);text-align:center;margin-top:8px;line-height:1.45;}
+  .cloud .cl-restore{display:flex;gap:8px;margin-top:10px;}
+  .cloud .cl-restore input{flex:1;min-width:0;padding:11px;border-radius:11px;border:1px solid var(--gold-dim);background:#0a2620;
+                           color:var(--cream);font:500 15px ui-monospace,Menlo,monospace;text-transform:uppercase;-webkit-user-select:text;user-select:text;}
+  .cloud .cl-restore button{flex:0 0 120px;}
+  .cloud .cl-msg{font-size:12px;color:var(--gold-2);margin-top:8px;}
+  .cl-mini{display:block;width:100%;margin-top:12px;background:none;border:none;color:var(--cream-dim);font:500 12.5px "Manrope";
+           padding:8px 0;cursor:pointer;opacity:.85;}
+
+  /* ── История ── */
+  .hist-btn{width:100%;margin:0 0 14px;border:1px solid var(--gold-dim);background:rgba(210,173,79,.08);color:var(--gold-2);
+            border-radius:12px;padding:12px;font:600 14px "Manrope";cursor:pointer;}
+  .sheet{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;
+         background:radial-gradient(120% 70% at 50% 0%, var(--bg-2) 0%, var(--bg) 70%), var(--bg);}
+  .sheet.show{display:flex;animation:rise .25s ease both;}
+  .sheet-head{padding:calc(env(safe-area-inset-top) + 16px) 16px 12px;max-width:520px;width:100%;margin:0 auto;}
+  .sheet-top{display:flex;align-items:center;justify-content:space-between;}
+  .sheet-top h2{font-family:"Cormorant",serif;font-weight:600;font-size:28px;margin:0;}
+  .x{width:38px;height:38px;border-radius:50%;border:1px solid var(--gold-dim);background:transparent;color:var(--gold);font-size:20px;cursor:pointer;}
+  .filters{display:flex;gap:10px;margin-top:14px;}
+  .filters select{flex:1;appearance:none;-webkit-appearance:none;border:1px solid var(--gold-dim);background:#0a2620;color:var(--cream);
+                  border-radius:11px;padding:11px 12px;font:500 15px "Manrope";}
+  .filters select:first-child{flex:1.6;}
+  .hsum{margin-top:12px;font-size:13px;color:var(--cream-dim);}
+  .hsum b{color:var(--gold-2);}
+  .hlist{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 16px calc(env(safe-area-inset-bottom) + 20px);max-width:520px;width:100%;margin:0 auto;}
+  .day{display:flex;gap:12px;align-items:flex-start;padding:10px 4px;border-bottom:1px solid rgba(210,173,79,.1);}
+  .day .d{width:52px;flex:0 0 auto;}
+  .day .d .n{font-family:"Cormorant",serif;font-weight:700;font-size:24px;line-height:1;}
+  .day .d .w{font-size:11px;color:var(--cream-dim);text-transform:uppercase;letter-spacing:1px;margin-top:2px;}
+  .day .items{flex:1;display:flex;flex-direction:column;gap:6px;padding-top:2px;}
+  .day .it{background:linear-gradient(160deg,var(--gold-2),var(--gold));color:#0a2620;border-radius:10px;padding:7px 10px;font-size:13px;}
+  .day .it b{font-family:"Cormorant",serif;font-size:17px;margin-right:4px;}
+  .day .it{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  .day .it span{opacity:.7;font-size:12px;}
+  .day .it .ar{opacity:1;font-family:"Amiri",serif;font-size:21px;line-height:1.3;font-weight:700;}
+  .day.empty .items{color:rgba(185,177,156,.45);font-size:13px;padding-top:6px;}
+  .day.empty .d{opacity:.45;}
+  .day.today .d .n{color:var(--gold);}
+  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}}
+
+  /* ── Окна ── */
+  .overlay{position:fixed;inset:0;background:rgba(5,18,15,.72);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+           display:none;align-items:center;justify-content:center;padding:24px;z-index:10;}
+  .overlay.show{display:flex;animation:rise .25s ease both;}
+  .dialog{background:linear-gradient(180deg,var(--surface-2),var(--surface));border:1px solid var(--gold);
+          border-radius:18px;padding:24px 22px;max-width:330px;width:100%;text-align:center;}
+  .dialog h3{font-family:"Cormorant",serif;font-weight:600;font-size:22px;margin:0 0 8px;}
+  .dialog p{color:var(--cream-dim);font-size:14px;margin:0 0 18px;line-height:1.45;}
+  .dialog .row{display:flex;gap:10px;}
+  .dialog button{flex:1;border-radius:11px;padding:12px;font:500 14px "Manrope";cursor:pointer;}
+  .btn-cancel{background:transparent;color:var(--cream);border:1px solid var(--line);}
+  .btn-confirm{background:var(--gold);color:#0a2620;border:1px solid var(--gold);font-weight:600!important;}
+  .btn-confirm.red{background:var(--red);border-color:var(--red);color:#fff;}
+  .btn-link{display:block;width:100%;margin-top:10px;background:none;border:none;color:var(--cream-dim);
+            font:500 13px "Manrope";text-decoration:underline;cursor:pointer;padding:6px;}
+  input[type=date]{width:100%;margin:0 0 18px;padding:12px;border-radius:11px;border:1px solid var(--gold-dim);
+                   background:#0a2620;color:var(--cream);font:500 16px "Manrope";color-scheme:dark;-webkit-user-select:text;user-select:text;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="bism">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+    <h1>Чтение Корана</h1>
+    <div class="sub">30 пар · одна пара в день</div>
+
+    <div class="medal">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#b8923a"/><stop offset="1" stop-color="#e6c76b"/></linearGradient></defs>
+        <g fill="none" stroke="rgba(210,173,79,.3)" stroke-width=".6" stroke-linejoin="round"><rect x="25" y="25" width="50" height="50"/><rect x="25" y="25" width="50" height="50" transform="rotate(45 50 50)"/></g>
+        <circle class="ring-bg" cx="50" cy="50" r="40" fill="none" stroke-width="7"/>
+        <circle id="prog" cx="50" cy="50" r="40" fill="none" stroke-width="7" stroke-linecap="round"
+                stroke-dasharray="251.3" stroke-dashoffset="251.3" transform="rotate(-90 50 50)"/>
+      </svg>
+      <div class="center">
+        <div class="count"><span id="done">0</span>/30</div>
+        <div class="remain" id="remain">осталось 30 пар</div>
+      </div>
+    </div>
+    <div class="when" id="when"></div>
+  </header>
+
+  <div class="tabs-row">
+    <div class="tabs" id="tabs">
+      <button class="circ" id="plusBtn" aria-label="Добавить хатм">+</button>
+      <button class="circ" id="minusBtn" aria-label="Удалить последний хатм">−</button>
+    </div>
+  </div>
+
+  <div class="khatm-banner" id="banner">
+    <div class="ar">تَقَبَّلَ اللَّهُ</div>
+    <p id="bannerText">МашаАллах — хатм завершён. Да примет Аллах ваше чтение.</p>
+    <button class="reset primary" id="newCycle">Перейти к следующему хатму</button>
+  </div>
+
+  <div class="grid" id="grid"></div>
+  <div class="hint">Нажми — отметить сегодня · удерживай — выбрать дату</div>
+
+  <footer>
+    <button class="hist-btn" id="histBtn">📅 История чтения</button>
+    <div class="stat">Завершённых хатмов: <span id="khatmCount">0</span></div>
+    <button class="reset" id="resetBtn">Сбросить отметки</button>
+    <div class="backup">
+      <button id="exportBtn">↓ Сохранить копию</button>
+      <button id="importBtn">↑ Восстановить</button>
+    </div>
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
+    <div id="cloudBox"></div>
+  </footer>
+</div>
+
+<!-- Подтверждение -->
+<div class="overlay" id="overlay">
+  <div class="dialog" role="alertdialog" aria-labelledby="dlgTitle">
+    <h3 id="dlgTitle"></h3>
+    <p id="dlgText"></p>
+    <div class="row">
+      <button class="btn-cancel" id="dlgCancel">Отмена</button>
+      <button class="btn-confirm" id="dlgConfirm">Ок</button>
+    </div>
+  </div>
+</div>
+
+<!-- Выбор даты -->
+<div class="overlay" id="dateOverlay">
+  <div class="dialog" role="dialog" aria-labelledby="dateTitle">
+    <h3 id="dateTitle">Пара</h3>
+    <p id="dateText">Когда прочитана эта пара?</p>
+    <input type="date" id="dateInput">
+    <div class="row">
+      <button class="btn-cancel" id="dateCancel">Отмена</button>
+      <button class="btn-confirm" id="dateSave">Сохранить</button>
+    </div>
+    <button class="btn-link" id="dateUnmark">Снять отметку</button>
+  </div>
+</div>
+
+
+<!-- История чтения -->
+<div class="sheet" id="hist">
+  <div class="sheet-head">
+    <div class="sheet-top"><h2>История чтения</h2><button class="x" id="histClose" aria-label="Закрыть">×</button></div>
+    <div class="filters">
+      <select id="hMonth" aria-label="Месяц"></select>
+      <select id="hYear" aria-label="Год"></select>
+    </div>
+    <div class="hsum" id="hSum"></div>
+  </div>
+  <div class="hlist" id="hList"></div>
+</div>
+
+<script>
+const PARAS=[
+ {n:1,name:'Алиф Лям Мим',start:'Аль-Фатиха 1'},
+ {n:2,name:'Сайакуль',start:'Аль-Бакара 142'},
+ {n:3,name:'Тилькар-русуль',start:'Аль-Бакара 253'},
+ {n:4,name:'Лян таналю',start:'Аль Имран 93'},
+ {n:5,name:'Валь-мухсанат',start:'Ан-Ниса 24'},
+ {n:6,name:'Ля юхиббуллах',start:'Ан-Ниса 148'},
+ {n:7,name:'Ва иза самиу',start:'Аль-Маида 82'},
+ {n:8,name:'Ва ляу аннана',start:'Аль-Анам 111'},
+ {n:9,name:'Каляль-маляу',start:'Аль-Араф 88'},
+ {n:10,name:'Ва аълямю',start:'Аль-Анфаль 41'},
+ {n:11,name:'Яътазируна',start:'Ат-Тауба 93'},
+ {n:12,name:'Ва ма мин даббах',start:'Худ 6'},
+ {n:13,name:'Ва ма убарриу',start:'Юсуф 53'},
+ {n:14,name:'Рубама',start:'Аль-Хиджр 1'},
+ {n:15,name:'Субханаллязи',start:'Аль-Исра 1'},
+ {n:16,name:'Каль алям',start:'Аль-Кахф 75'},
+ {n:17,name:'Иктараба',start:'Аль-Анбия 1'},
+ {n:18,name:'Кад афляха',start:'Аль-Муъминун 1'},
+ {n:19,name:'Ва каляллязина',start:'Аль-Фуркан 21'},
+ {n:20,name:'Аман халяка',start:'Ан-Намль 56'},
+ {n:21,name:'Утлю ма ухия',start:'Аль-Анкабут 46'},
+ {n:22,name:'Ва ман якнут',start:'Аль-Ахзаб 31'},
+ {n:23,name:'Ва мали',start:'Йа Син 28'},
+ {n:24,name:'Фаман азляму',start:'Аз-Зумар 32'},
+ {n:25,name:'Иляйхи юрадду',start:'Фуссылят 47'},
+ {n:26,name:'Ха Мим',start:'Аль-Ахкаф 1'},
+ {n:27,name:'Каля фама хатбукум',start:'Аз-Зарият 31'},
+ {n:28,name:'Кад самиаллах',start:'Аль-Муджадаля 1'},
+ {n:29,name:'Табаракаллязи',start:'Аль-Мульк 1'},
+ {n:30,name:'Амма',start:'Ан-Наба 1'}
+];
+const SEED=[];
+const SEED_DATES=[];
+const CIRC=251.3;
+const $=id=>document.getElementById(id);
+
+const KEY_CYCLES='quran-cycles-v2', KEY_ACTIVE='quran-active-v2', KEY_DATES='quran-dates-v3';
+const OLD_PARAS='quran-paras-v1';
+const MONTHS=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+
+let cycles=[];  // хатмы: по 30 true/false
+let dates=[];   // параллельно: по 30 'ГГГГ-ММ-ДД' или null
+let active=0;
+
+const blank=()=>new Array(30).fill(false);
+const blankD=()=>new Array(30).fill(null);
+const isDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s);
+
+function today(){
+  const d=new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function parse(s){ const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); }
+function fmt(s,withYear){
+  const d=parse(s); const y=d.getFullYear();
+  return d.getDate()+' '+MONTHS[d.getMonth()]+((withYear||y!==new Date().getFullYear())?' '+y:'');
+}
+function daysBetween(a,b){ return Math.round((parse(b)-parse(a))/864e5); }
+function plural(n,f){ const a=n%10,b=n%100;
+  if(a===1&&b!==11)return f[0]; if(a>=2&&a<=4&&(b<10||b>=20))return f[1]; return f[2]; }
+const doneIn=c=>c.filter(Boolean).length;
+
+function normalize(){
+  cycles=cycles.map(c=>Array.isArray(c)&&c.length===30?c.map(Boolean):blank());
+  if(!cycles.length) cycles=[blank()];
+  dates=cycles.map((c,i)=>{
+    const d=Array.isArray(dates[i])&&dates[i].length===30?dates[i]:blankD();
+    return d.map((v,j)=>c[j]&&isDate(v)?v:null);   // дата только у отмеченных
+  });
+  if(!(Number.isInteger(active)&&active>=0&&active<cycles.length)) active=0;
+}
+
+function init(){
+  try{ const c=JSON.parse(localStorage.getItem(KEY_CYCLES)); if(Array.isArray(c)&&c.length) cycles=c; }catch(_){}
+  try{ const d=JSON.parse(localStorage.getItem(KEY_DATES)); if(Array.isArray(d)) dates=d; }catch(_){}
+  try{ active=parseInt(localStorage.getItem(KEY_ACTIVE)); }catch(_){}
+  try{
+    if(!localStorage.getItem('quran-seed-v6')){
+      const have=cycles.reduce((t,c)=>t+(Array.isArray(c)?c.filter(Boolean).length:0),0);
+      const seedN=SEED.flat().filter(Boolean).length;
+      if(have<seedN){ cycles=SEED.map(c=>c.map(Boolean)); dates=SEED_DATES.map(d=>d.slice()); active=3; }
+      localStorage.setItem('quran-seed-v6','1');
+    }
+  }catch(_){ if(!cycles.length){ cycles=SEED.map(c=>c.map(Boolean)); dates=SEED_DATES.map(d=>d.slice()); active=3; } }
+  if(!cycles.length){ // переход со старой версии с одним хатмом
+    try{ const o=JSON.parse(localStorage.getItem(OLD_PARAS)); if(Array.isArray(o)&&o.length===30) cycles=[o]; }catch(_){}
+  }
+  try{ localStorage.setItem('quran-seed-v1','1'); }catch(_){}
+  normalize(); buildGrid(); render(); save();
+}
+function save(){
+  try{
+    localStorage.setItem(KEY_CYCLES,JSON.stringify(cycles));
+    localStorage.setItem(KEY_DATES,JSON.stringify(dates));
+    localStorage.setItem(KEY_ACTIVE,String(active));
+  }catch(_){}
+  if(typeof cloudDirty==='function') cloudDirty();
+}
+
+/* ── Сетка ── */
+let pressTimer=null, longFired=false;
+function buildGrid(){
+  const g=$('grid'); g.innerHTML='';
+  PARAS.forEach((p,i)=>{
+    const card=document.createElement('div');
+    card.className='card'; card.dataset.i=i;
+    card.setAttribute('role','button'); card.tabIndex=0;
+    card.setAttribute('aria-label','Пара '+p.n+', '+p.name);
+    card.innerHTML=`
+      <span class="label">пара</span>
+      <svg class="check" width="18" height="18" viewBox="0 0 24 24" fill="none">
+        <path d="M5 13l4 4L19 7" stroke="#0a2620" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div class="top"><div class="num">${p.n}</div><div class="dt"></div></div>
+      <div class="jname">${p.name}</div>
+      <div class="ssura"><b class="pg">стр. ${p.n===1?1:20*(p.n-1)+2}</b> · ${p.start}</div>
+      <span class="corner"></span>`;
+    const start=e=>{
+      longFired=false; card.classList.add('press');
+      clearTimeout(pressTimer);
+      pressTimer=setTimeout(()=>{ longFired=true; card.classList.remove('press');
+        if(navigator.vibrate) navigator.vibrate(15); openDate(i); },520);
+    };
+    const cancel=()=>{ clearTimeout(pressTimer); card.classList.remove('press'); };
+    card.addEventListener('pointerdown',start);
+    card.addEventListener('pointerup',cancel);
+    card.addEventListener('pointerleave',cancel);
+    card.addEventListener('pointercancel',cancel);
+    card.addEventListener('contextmenu',e=>e.preventDefault());
+    card.addEventListener('click',()=>{ if(longFired){longFired=false;return;} toggle(i); });
+    card.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle(i);} });
+    g.appendChild(card);
+  });
+}
+
+function toggle(i){
+  const c=cycles[active];
+  c[i]=!c[i];
+  dates[active][i]=c[i]?today():null;
+  save(); render();
+}
+
+/* ── Отрисовка ── */
+function khatmRange(k){
+  const ds=dates[k].filter(Boolean).sort();
+  return ds.length?{first:ds[0],last:ds[ds.length-1],n:ds.length}:null;
+}
+function render(){
+  const c=cycles[active], d=dates[active];
+  const cards=document.querySelectorAll('.card');
+  c.forEach((v,i)=>{
+    const card=cards[i]; card.classList.toggle('done',v);
+    const dt=card.querySelector('.dt');
+    if(v&&d[i]){ dt.textContent=fmt(d[i]); dt.classList.remove('none'); }
+    else{ dt.textContent=''; }
+  });
+  const done=doneIn(c), remain=30-done;
+  $('done').textContent=done;
+  $('remain').textContent=remain===0?'все пары прочитаны':'осталось '+remain+' '+plural(remain,['пара','пары','пар']);
+  $('prog').style.strokeDashoffset=CIRC-(done/30)*CIRC;
+
+  const r=khatmRange(active), w=$('when');
+  if(!r){
+    w.innerHTML='';
+  }else if(done===30){
+    const days=daysBetween(r.first,r.last)+1;
+    w.innerHTML='начат <b>'+fmt(r.first)+'</b> · завершён <b>'+fmt(r.last)+'</b> · '+days+' '+plural(days,['день','дня','дней']);
+  }else{
+    const day=daysBetween(r.first,today())+1;
+    w.innerHTML='начат <b>'+fmt(r.first)+'</b> · '+day+'-й день';
+  }
+
+  $('banner').classList.toggle('show',done===30);
+  $('newCycle').textContent=active<cycles.length-1?'Перейти к следующему хатму':'Начать новый хатм';
+
+  const tabs=$('tabs'), plus=$('plusBtn'), minus=$('minusBtn'); tabs.innerHTML='';
+  cycles.forEach((cy,k)=>{
+    const b=document.createElement('button');
+    const n=doneIn(cy);
+    b.className='tab'+(k===active?' on':'')+(n===30?' full':'');
+    b.innerHTML='Хатм '+(k+1)+' <span class="tk">'+(n===30?'✓':n+'/30')+'</span>';
+    b.addEventListener('click',()=>{ active=k; save(); render(); });
+    tabs.appendChild(b);
+  });
+  tabs.appendChild(plus); tabs.appendChild(minus);
+  centerTab();
+  $('khatmCount').textContent=cycles.filter(cy=>doneIn(cy)===30).length;
+}
+
+function centerTab(){
+  const tabs=$('tabs'), on=tabs.children[active];
+  if(on) tabs.scrollLeft=on.offsetLeft-tabs.offsetLeft-(tabs.clientWidth-on.offsetWidth)/2;
+}
+if(document.fonts&&document.fonts.ready) document.fonts.ready.then(centerTab);
+window.addEventListener('load',()=>{ centerTab(); setTimeout(centerTab,400); setTimeout(centerTab,1500); });
+window.addEventListener('resize',centerTab);
+
+/* ── Хатмы ── */
+$('plusBtn').addEventListener('click',()=>{ cycles.push(blank()); dates.push(blankD()); active=cycles.length-1; save(); render(); });
+$('minusBtn').addEventListener('click',()=>{
+  if(cycles.length<=1) return;
+  const last=cycles.length-1, n=doneIn(cycles[last]);
+  if(n===0){ cycles.pop(); dates.pop(); if(active>last-1) active=last-1; save(); render(); return; }
+  openDlg('delete',n);
+});
+$('newCycle').addEventListener('click',()=>{
+  if(active<cycles.length-1) active++; else { cycles.push(blank()); dates.push(blankD()); active=cycles.length-1; }
+  save(); render(); window.scrollTo({top:0,behavior:'smooth'});
+});
+
+/* ── Подтверждение ── */
+let dlgMode='';
+function openDlg(mode,n){
+  dlgMode=mode; const b=$('dlgConfirm'); $('dlgCancel').style.display='';
+  if(mode==='reset'){
+    $('dlgTitle').textContent='Сбросить отметки?';
+    $('dlgText').textContent='Со всех пар Хатма '+(active+1)+' снимутся отметки и даты. Другие хатмы не изменятся.';
+    b.textContent='Сбросить'; b.classList.remove('red');
+  }else if(mode==='delete'){
+    $('dlgTitle').textContent='Удалить Хатм '+cycles.length+'?';
+    $('dlgText').textContent='В нём отмечено '+n+' '+plural(n,['пара','пары','пар'])+'. Действие нельзя отменить.';
+    b.textContent='Удалить'; b.classList.add('red');
+  }
+  $('overlay').classList.add('show');
+}
+function info(title,text){
+  dlgMode='info'; $('dlgTitle').textContent=title; $('dlgText').textContent=text;
+  $('dlgConfirm').textContent='Ок'; $('dlgConfirm').classList.remove('red');
+  $('dlgCancel').style.display='none'; $('overlay').classList.add('show');
+}
+const closeDlg=()=>$('overlay').classList.remove('show');
+$('resetBtn').addEventListener('click',()=>openDlg('reset'));
+$('dlgCancel').addEventListener('click',closeDlg);
+$('overlay').addEventListener('click',e=>{ if(e.target===$('overlay')) closeDlg(); });
+$('dlgConfirm').addEventListener('click',()=>{
+  if(dlgMode==='cloud'){ closeDlg(); cloudApply(); return; }
+  if(dlgMode==='info'){ closeDlg(); return; }
+  if(dlgMode==='reset'){ cycles[active]=blank(); dates[active]=blankD(); }
+  else if(dlgMode==='delete'){ cycles.pop(); dates.pop(); if(active>=cycles.length) active=cycles.length-1; }
+  save(); render(); closeDlg();
+});
+
+/* ── Выбор даты (долгое нажатие) ── */
+let dateIdx=-1;
+function openDate(i){
+  dateIdx=i; const p=PARAS[i], on=cycles[active][i];
+  $('dateTitle').textContent='Пара '+p.n+' · '+p.name;
+  $('dateText').textContent='Хатм '+(active+1)+'. Когда прочитана эта пара?';
+  $('dateInput').value=dates[active][i]||today();
+  $('dateInput').max=today();
+  $('dateUnmark').style.display=on?'':'none';
+  $('dateOverlay').classList.add('show');
+}
+const closeDate=()=>$('dateOverlay').classList.remove('show');
+$('dateCancel').addEventListener('click',closeDate);
+$('dateOverlay').addEventListener('click',e=>{ if(e.target===$('dateOverlay')) closeDate(); });
+$('dateSave').addEventListener('click',()=>{
+  const v=$('dateInput').value;
+  if(!isDate(v)) return;
+  cycles[active][dateIdx]=true; dates[active][dateIdx]=v;
+  save(); render(); closeDate();
+});
+$('dateUnmark').addEventListener('click',()=>{
+  cycles[active][dateIdx]=false; dates[active][dateIdx]=null;
+  save(); render(); closeDate();
+});
+
+
+/* ── История чтения ── */
+const AR=["الٓمٓ", "سَيَقُولُ", "تِلْكَ ٱلرُّسُلُ", "لَن تَنَالُوا", "وَٱلْمُحْصَنَٰتُ", "لَا يُحِبُّ ٱللَّهُ", "وَإِذَا سَمِعُوا", "وَلَوْ أَنَّنَا", "قَالَ ٱلْمَلَأُ", "وَٱعْلَمُوٓا", "يَعْتَذِرُونَ", "وَمَا مِن دَآبَّةٍ", "وَمَآ أُبَرِّئُ", "رُبَمَا", "سُبْحَٰنَ ٱلَّذِىٓ", "قَالَ أَلَمْ", "ٱقْتَرَبَ", "قَدْ أَفْلَحَ", "وَقَالَ ٱلَّذِينَ", "أَمَّنْ خَلَقَ", "ٱتْلُ مَآ أُوحِىَ", "وَمَن يَقْنُتْ", "وَمَا لِىَ", "فَمَنْ أَظْلَمُ", "إِلَيْهِ يُرَدُّ", "حمٓ", "قَالَ فَمَا خَطْبُكُمْ", "قَدْ سَمِعَ ٱللَّهُ", "تَبَٰرَكَ ٱلَّذِى", "عَمَّ"];
+const MONTHS_FULL=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const WD=['вс','пн','вт','ср','чт','пт','сб'];
+function allReads(){
+  const out=[];
+  dates.forEach((d,k)=>d.forEach((v,i)=>{ if(v&&cycles[k][i]) out.push({date:v,para:i,khatm:k}); }));
+  return out;
+}
+function fillFilters(){
+  const now=new Date(), ys=new Set([now.getFullYear()]);
+  allReads().forEach(r=>ys.add(+r.date.slice(0,4)));
+  const yrs=[...ys].sort((a,b)=>b-a);
+  const ySel=$('hYear'), mSel=$('hMonth');
+  const keepY=ySel.value, keepM=mSel.value;
+  ySel.innerHTML=yrs.map(y=>`<option value="${y}">${y}</option>`).join('');
+  mSel.innerHTML=MONTHS_FULL.map((m,i)=>`<option value="${i}">${m}</option>`).join('');
+  ySel.value=keepY&&yrs.includes(+keepY)?keepY:now.getFullYear();
+  mSel.value=keepM!==''?keepM:now.getMonth();
+}
+function renderHist(){
+  const y=+$('hYear').value, m=+$('hMonth').value;
+  const pre=y+'-'+String(m+1).padStart(2,'0')+'-';
+  const byDay={};
+  allReads().filter(r=>r.date.startsWith(pre)).forEach(r=>{ (byDay[r.date]=byDay[r.date]||[]).push(r); });
+  const days=new Date(y,m+1,0).getDate(), t=today();
+  let total=0, active=0, html='';
+  for(let d=1; d<=days; d++){
+    const key=pre+String(d).padStart(2,'0');
+    if(key>t) continue;
+    const list=(byDay[key]||[]).sort((a,b)=>a.khatm-b.khatm||a.para-b.para);
+    total+=list.length; if(list.length) active++;
+    const wd=WD[new Date(y,m,d).getDay()];
+    html+=`<div class="day${list.length?'':' empty'}${key===t?' today':''}">
+      <div class="d"><div class="n">${d}</div><div class="w">${wd}</div></div>
+      <div class="items">${list.length?list.map(r=>`<div class="it"><b>Джуз ${r.para+1}</b><span class="ar" dir="rtl" lang="ar">${AR[r.para]}</span></div>`).join(''):'—'}</div>
+    </div>`;
+  }
+  $('hList').innerHTML=html||'<div class="hsum" style="text-align:center;padding:30px 0">Этот месяц ещё не наступил</div>';
+  $('hSum').innerHTML=total
+    ? 'За '+MONTHS_FULL[m].toLowerCase()+' прочитано <b>'+total+' '+plural(total,['пара','пары','пар'])+'</b> · дней с чтением: <b>'+active+'</b>'
+    : 'В этом месяце нет отметок с датой';
+  $('hList').scrollTop=0;
+}
+$('histBtn').addEventListener('click',()=>{ fillFilters(); renderHist(); $('hist').classList.add('show'); document.body.style.overflow='hidden'; });
+$('histClose').addEventListener('click',()=>{ $('hist').classList.remove('show'); document.body.style.overflow=''; });
+$('hMonth').addEventListener('change',renderHist);
+$('hYear').addEventListener('change',renderHist);
+
+/* ── Резервная копия ── */
+$('exportBtn').addEventListener('click',()=>{
+  const data={app:'quran-paras',version:3,date:new Date().toISOString(),cycles,dates,active};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='quran-backup-'+today()+'.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+});
+$('importBtn').addEventListener('click',()=>$('importFile').click());
+$('importFile').addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const d=JSON.parse(r.result);
+      if(!d||d.app!=='quran-paras'||!Array.isArray(d.cycles)||!d.cycles.length) throw 0;
+      cycles=d.cycles; dates=Array.isArray(d.dates)?d.dates:[]; active=d.active;
+      normalize(); save(); render();
+      const withD=dates.flat().filter(Boolean).length;
+      info('Готово','Копия восстановлена: хатмов — '+cycles.length+', завершённых — '+
+        cycles.filter(c=>doneIn(c)===30).length+(withD?', отметок с датой — '+withD:'')+'.');
+    }catch(_){
+      info('Не получилось','Файл не похож на копию этого приложения. Выбери файл quran-backup-….json.');
+    }
+    e.target.value='';
+  };
+  r.readAsText(f);
+});
+
+/* ── Облачная копия по коду ── */
+const KEY_CLOUD='quran-cloud-v1';
+const CODE_ABC='23456789ABCDEFGHJKMNPQRSTUVWXYZ';   // без 0/O и 1/I/L — чтобы не путать
+const onSite=()=>location.protocol==='https:';
+let cloud=null, cloudBusy=false, cloudMsg='', cloudRestoreOpen=false, cloudShowCode=false, cloudPanel=false, cloudPending=null;
+try{ cloud=JSON.parse(localStorage.getItem(KEY_CLOUD))||null; }catch(_){}
+function cloudStore(){ try{ localStorage.setItem(KEY_CLOUD,JSON.stringify(cloud)); }catch(_){} }
+function newCode(){
+  const r=new Uint8Array(12); crypto.getRandomValues(r);
+  const ch=[...r].map(b=>CODE_ABC[b%CODE_ABC.length]).join('');
+  return 'KHTM-'+ch.slice(0,4)+'-'+ch.slice(4,8)+'-'+ch.slice(8,12);
+}
+function cloudDirty(){ if(cloud&&cloud.on&&!cloud.dirty){ cloud.dirty=true; cloudStore(); } }
+async function cloudSave(force){
+  if(!cloud||!cloud.on||!onSite()) return;
+  const last=cloud.last?new Date(cloud.last).getTime():0;
+  if(!force&&!cloud.dirty&&Date.now()-last<6*3600e3) return;      // без изменений — раз в 6 часов
+  if(!force&&cloud.dirty&&Date.now()-last<10*60e3) return;         // с изменениями — не чаще раза в 10 минут
+  try{
+    const body=JSON.stringify({code:cloud.code,data:{app:'quran-paras',version:3,date:new Date().toISOString(),cycles,dates,active}});
+    const r=await fetch('/api/backup',{method:'POST',headers:{'content-type':'application/json'},body,keepalive:body.length<60000});
+    const j=await r.json();
+    if(j.ok){ cloud.last=j.updated; cloud.dirty=false; cloudStore(); renderCloud(); }
+  }catch(_){ /* нет сети — сохраним при следующем открытии */ }
+}
+function whenStr(iso){ return new Date(iso).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); }
+function renderCloud(){
+  const box=$('cloudBox'); if(!box) return;
+  if(!onSite()){ box.innerHTML=''; return; }
+  const c=cloud, when=c&&c.last?whenStr(c.last):null, dis=cloudBusy?'disabled':'';
+  const restore=cloudRestoreOpen?`<div class="cl-restore">
+      <input id="cloudCodeInp" placeholder="KHTM-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false">
+      <div class="cl-btns" style="margin:0;flex:0 0 120px"><button class="gold" data-cl="restore" ${dis}>Восстановить</button></div>
+    </div>${cloudMsg?`<div class="cl-msg">${cloudMsg}</div>`:''}`:'';
+  if(!c||!c.on){
+    box.innerHTML=`<div class="cloud">
+      <div class="cl-title">☁️ Облачная копия</div>
+      <div class="cl-sub">Трекер сам сохранит отметки на сервер. На новом телефоне вернёте их по коду — без регистрации и паролей.</div>
+      <div class="cl-btns"><button class="gold" data-cl="on" ${dis}>Включить</button><button data-cl="toggleRestore">У меня есть код</button></div>
+      ${restore}</div>`;
+    return;
+  }
+  if(c.ack&&!cloudPanel&&!cloudShowCode&&!cloudRestoreOpen){
+    box.innerHTML=`<button class="cl-mini" data-cl="open">☁️ ${when?'Облако: сохранено '+when:'Облачная копия включена'} ›</button>`;
+    return;
+  }
+  box.innerHTML=`<div class="cloud">
+    <div class="cl-title">☁️ Облачная копия включена</div>
+    <div class="cl-sub">${when?'Сохранено '+when:(cloudBusy?'Сохраняю…':'Ещё не сохранялось — нужен интернет')}</div>
+    ${cloudShowCode?`<div class="cl-code">${c.code}</div>
+      <div class="cl-warn">Сохраните код в Заметки или сделайте скриншот. Без него копию не вернуть, а с ним любой сможет открыть ваши отметки.</div>`:''}
+    <div class="cl-btns">${cloudShowCode
+      ?`<button class="gold" data-cl="copy">Скопировать код</button><button data-cl="done">✓ Код сохранил</button>`
+      :`<button data-cl="showCode">Показать код</button><button data-cl="now" ${dis}>Сохранить сейчас</button>`}</div>
+    <div class="cl-btns" style="margin-top:8px"><button data-cl="toggleRestore">Восстановить по коду</button><button data-cl="off">Выключить</button></div>
+    ${restore}
+    ${c.ack?`<button class="cl-mini" data-cl="done">Свернуть</button>`:''}</div>`;
+}
+async function cloudRestore(){
+  const el=$('cloudCodeInp');
+  let code=(el&&el.value||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
+  if(code.startsWith('KHTM')) code=code.slice(4);
+  if(code.length!==12){ cloudMsg='Код — 12 символов после KHTM, например KHTM-7F3K-92QD-XM4P'; renderCloud(); return; }
+  code='KHTM-'+code.slice(0,4)+'-'+code.slice(4,8)+'-'+code.slice(8,12);
+  cloudBusy=true; cloudMsg=''; renderCloud();
+  try{
+    const r=await fetch('/api/backup?code='+encodeURIComponent(code));
+    const j=await r.json();
+    if(!j.ok) throw new Error(r.status===404?'nf':'x');
+    const d=j.data, n=(d.cycles||[]).reduce((t,c)=>t+c.filter(Boolean).length,0);
+    cloudPending={code,updated:j.updated,data:d};
+    dlgMode='cloud'; $('dlgCancel').style.display='';
+    $('dlgTitle').textContent='Нашлась копия';
+    $('dlgText').textContent='Копия от '+whenStr(j.updated)+': хатмов — '+d.cycles.length+', отмеченных пар — '+n+'. Заменить отметки на этом телефоне?';
+    $('dlgConfirm').textContent='Заменить'; $('dlgConfirm').classList.remove('red');
+    $('overlay').classList.add('show');
+  }catch(e){ cloudMsg=e.message==='nf'?'Копия с таким кодом не найдена — проверьте код.':'Нет связи с сервером, попробуйте позже.'; }
+  cloudBusy=false; renderCloud();
+}
+function cloudApply(){
+  const p=cloudPending; if(!p) return; cloudPending=null;
+  cycles=p.data.cycles; dates=Array.isArray(p.data.dates)?p.data.dates:[]; active=p.data.active;
+  normalize();
+  cloud={on:true,code:p.code,last:p.updated,dirty:false,ack:true}; cloudStore();
+  save(); cloud.dirty=false; cloudStore();
+  cloudRestoreOpen=false; cloudMsg=''; render(); renderCloud();
+  info('Готово','Отметки восстановлены из облака. Копия дальше будет сохраняться сама.');
+}
+$('cloudBox').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-cl]'); if(!b) return;
+  const a=b.dataset.cl;
+  if(a==='on'){ cloud={on:true,code:(cloud&&cloud.code)||newCode(),last:null,dirty:true}; cloudStore();
+    cloudShowCode=true; cloudBusy=true; renderCloud(); await cloudSave(true); cloudBusy=false; renderCloud(); }
+  else if(a==='off'){ cloud.on=false; cloudStore(); cloudPanel=false; renderCloud(); }
+  else if(a==='now'){ cloudBusy=true; renderCloud(); await cloudSave(true); cloudBusy=false; renderCloud();
+    if(!(cloud&&cloud.last)) info('Не получилось','Проверьте интернет и попробуйте ещё раз.'); }
+  else if(a==='showCode'){ cloudShowCode=!cloudShowCode; renderCloud(); }
+  else if(a==='open'){ cloudPanel=true; renderCloud(); }
+  else if(a==='done'){ cloudShowCode=false; cloudPanel=false; cloudRestoreOpen=false; if(cloud){ cloud.ack=true; cloudStore(); } renderCloud(); }
+  else if(a==='copy'){ try{ await navigator.clipboard.writeText(cloud.code); b.textContent='Скопировано ✓'; }catch(_){ b.textContent='Выделите код вручную'; } }
+  else if(a==='toggleRestore'){ cloudRestoreOpen=!cloudRestoreOpen; cloudMsg=''; renderCloud(); if(cloudRestoreOpen) setTimeout(()=>$('cloudCodeInp')&&$('cloudCodeInp').focus(),50); }
+  else if(a==='restore'){ cloudRestore(); }
+});
+document.addEventListener('visibilitychange',()=>cloudSave(false));
+window.addEventListener('pagehide',()=>cloudSave(false));
+
+init();
+renderCloud();
+cloudSave(false);
+</script>
+</body>
+</html>
