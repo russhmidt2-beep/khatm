@@ -190,6 +190,10 @@
             font:500 13px "Manrope";text-decoration:underline;cursor:pointer;padding:6px;}
   input[type=date]{width:100%;margin:0 0 18px;padding:12px;border-radius:11px;border:1px solid var(--gold-dim);
                    background:#0a2620;color:var(--cream);font:500 16px "Manrope";color-scheme:dark;-webkit-user-select:text;user-select:text;}
+  /* iPhone: поле не вылезает за край и показывает дату */
+  input[type=date]{box-sizing:border-box;display:block;max-width:100%;min-height:50px;-webkit-appearance:none;appearance:none;text-align:center;}
+  input[type=date]::-webkit-date-and-time-value{text-align:center;color:var(--cream);min-height:1.3em;}
+  input[type=date]::-webkit-calendar-picker-indicator{filter:invert(.8) sepia(1) saturate(3) hue-rotate(5deg);}
 </style>
 </head>
 <body>
