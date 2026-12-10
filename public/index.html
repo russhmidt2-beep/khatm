@@ -272,6 +272,7 @@
       <button class="btn-cancel" id="dateCancel" data-t="cancel">Отмена</button>
       <button class="btn-confirm" id="dateSave" data-t="save">Сохранить</button>
     </div>
+    <button class="btn-link" id="dateClear" data-t="noDate">Прочитана, но без даты</button>
     <button class="btn-link" id="dateUnmark" data-t="unmark">Снять отметку</button>
   </div>
 </div>
@@ -541,6 +542,7 @@ function openDate(i){
   $('dateTitle').textContent=L().para[0].toUpperCase()+L().para.slice(1)+' '+p.n+' · '+p.name;
   $('dateText').textContent=L().dateQ(active+1);
   $('dateInput').value=dates[active][i]||today();
+  $('dateClear').style.display=(on&&!dates[active][i])?'none':'';
   $('dateInput').max=today();
   $('dateUnmark').style.display=on?'':'none';
   $('dateOverlay').classList.add('show');
@@ -552,6 +554,10 @@ $('dateSave').addEventListener('click',()=>{
   const v=$('dateInput').value;
   if(!isDate(v)) return;
   cycles[active][dateIdx]=true; dates[active][dateIdx]=v;
+  save(); render(); closeDate();
+});
+$('dateClear').addEventListener('click',()=>{
+  cycles[active][dateIdx]=true; dates[active][dateIdx]=null;
   save(); render(); closeDate();
 });
 $('dateUnmark').addEventListener('click',()=>{
@@ -747,7 +753,7 @@ window.addEventListener('pagehide',()=>cloudSave(false));
 
 /* ── Языки ── */
 const I18N={
- ru:{name:'Рус',
+ ru:{noDate:'Прочитана, но без даты',name:'Рус',
   title:'Чтение Корана', sub:'30 пар · одна пара в день',
   remain:n=>'осталось '+n+' '+plural(n,['пара','пары','пар']), allRead:'все пары прочитаны',
   started:'начат', finished:'завершён', dayN:n=>n+'-й день', days:n=>n+' '+plural(n,['день','дня','дней']),
@@ -778,7 +784,7 @@ const I18N={
   clFoundText:(w,k,n)=>'Копия от '+w+': хатмов — '+k+', отмеченных пар — '+n+'. Заменить отметки на этом телефоне?',
   clReplace:'Заменить', clRestored:'Отметки восстановлены из облака. Копия дальше будет сохраняться сама.',
   clCheckNet:'Проверьте интернет и попробуйте ещё раз.', clCopied:'Скопировано ✓', clManual:'Выделите код вручную'},
- kk:{name:'Қаз',
+ kk:{noDate:'Оқылды, бірақ күнсіз',name:'Қаз',
   title:'Құран оқу', sub:'30 пара · күніне бір пара',
   remain:n=>n+' пара қалды', allRead:'барлық пара оқылды',
   started:'басталды', finished:'аяқталды', dayN:n=>n+'-күн', days:n=>n+' күн',
@@ -809,7 +815,7 @@ const I18N={
   clFoundText:(w,k,n)=>'Көшірме '+w+': хатымдар — '+k+', белгіленген пара — '+n+'. Осы телефондағы белгілерді ауыстыру керек пе?',
   clReplace:'Ауыстыру', clRestored:'Белгілер бұлттан қалпына келтірілді. Көшірме бұдан әрі өзі сақталады.',
   clCheckNet:'Интернетті тексеріп, қайта көріңіз.', clCopied:'Көшірілді ✓', clManual:'Кодты қолмен белгілеңіз'},
- inh:{name:'ГӀал',
+ inh:{noDate:'Дийшай, амма даташ доацаш',name:'ГӀал',
   title:'Къуръан дешар', sub:'30 пара · денна цхьа пара',
   remain:n=>n+' пара йисай', allRead:'массайола параш дийшай',
   started:'доладелар', finished:'чакхдаьлар', dayN:n=>n+'-гӀа ди', days:n=>n+' ди',
@@ -840,7 +846,7 @@ const I18N={
   clFoundText:(w,k,n)=>'Копи '+w+': хатмаш — '+k+', билгалъяьннай параш — '+n+'. Укх телефона тӀа йола билгалдаккхар хувцаддий?',
   clReplace:'Хувца', clRestored:'Билгалдаккхар облакера юхаоттаяьй. Копи тӀехьагӀа ше Ӏалаш хургья.',
   clCheckNet:'Интернет хьажа, юха хьажа.', clCopied:'Копи яьй ✓', clManual:'Код куьга харжа'},
- ce:{name:'Нох',
+ ce:{noDate:'Ешна, амма терахь доцуш',name:'Нох',
   title:'Къуръан ешар', sub:'30 пара · хӀора дийнахь цхьа пара',
   remain:n=>n+' пара йисна', allRead:'массо а пара ешна',
   started:'доладелла', finished:'чекхделла', dayN:n=>n+'-гӀа де', days:n=>n+' де',
