@@ -42,6 +42,7 @@
   .langs button{border:1px solid var(--line);background:transparent;color:var(--cream-dim);border-radius:999px;
                 padding:5px 11px;font:500 12px "Manrope";cursor:pointer;}
   .langs button.on{border-color:var(--gold);color:var(--gold-2);background:rgba(210,173,79,.1);}
+  .langs button.cur{border-color:transparent;opacity:.75;padding:4px 10px;}
 
   /* ── Медальон ── */
   .medal{position:relative;width:170px;height:170px;margin:22px auto 6px;}
@@ -879,13 +880,16 @@ const I18N={
   clCheckNet:'Интернет хьажа, юха а хьажа.', clCopied:'Копи йина ✓', clManual:'Код куьйгаца къастаде'}
 };
 const KEY_LANG='quran-lang-v1';
+let langsOpen=false;
 let LANG='ru';
 try{ const l=localStorage.getItem(KEY_LANG); if(I18N[l]) LANG=l; }catch(_){}
 const L=()=>I18N[LANG];
 function applyStatic(){
   document.documentElement.lang={ru:'ru',kk:'kk',inh:'inh',ce:'ce'}[LANG];
   document.querySelectorAll('[data-t]').forEach(el=>{ el.textContent=L()[el.dataset.t]; });
-  $('langs').innerHTML=Object.keys(I18N).map(k=>`<button data-lang="${k}" class="${k===LANG?'on':''}">${I18N[k].name}</button>`).join('');
+  $('langs').innerHTML=langsOpen
+    ? Object.keys(I18N).map(k=>`<button data-lang="${k}" class="${k===LANG?'on':''}">${I18N[k].name}</button>`).join('')
+    : `<button class="cur" data-lang-open="1">🌐 ${L().name} ▾</button>`;
 }
 function setLang(l){
   if(!I18N[l]||l===LANG) return;
@@ -893,7 +897,12 @@ function setLang(l){
   applyStatic(); buildGrid(); render(); renderCloud();
   if($('hist').classList.contains('show')){ fillFilters(); renderHist(); }
 }
-$('langs').addEventListener('click',e=>{ const b=e.target.closest('[data-lang]'); if(b) setLang(b.dataset.lang); });
+$('langs').addEventListener('click',e=>{
+  if(e.target.closest('[data-lang-open]')){ langsOpen=true; applyStatic(); return; }
+  const b=e.target.closest('[data-lang]'); if(!b) return;
+  langsOpen=false;
+  if(b.dataset.lang===LANG) applyStatic(); else setLang(b.dataset.lang);
+});
 
 applyStatic();
 init();
